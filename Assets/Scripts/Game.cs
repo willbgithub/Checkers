@@ -5,17 +5,18 @@ using static UnityEngine.Rendering.DebugUI.Table;
 
 public class Game : MonoBehaviour
 {
-    public Settings settings;
-    public GameObject cell_board, checker_board;
-    public Cell cell_prefab;
-    public Checker checker_prefab;
-    public Player player_1, player_2;
-    public PlayerPanel player_panel_1, player_panel_2;
-    public Color tile_1, tile_2, accent_color;
+    [SerializeField] private Settings settings;
+    [SerializeField] private GameObject cell_board, checker_board;
+    [SerializeField] private Cell cell_prefab;
+    [SerializeField] private Checker checker_prefab;
+    [SerializeField] private Player player_1, player_2;
+    [SerializeField] private PlayerPanel player_panel_1, player_panel_2;
+    [SerializeField] private Color tile_1, tile_2, accent_color;
+    [SerializeField] private int size = 8;
+    [SerializeField] private float cell_size = 120f;
 
     private Player active_player;
-    private const int SIZE = 8;
-    private const float CELL_SIZE = 120f;
+    private Checker selected_checker;
 
     public void SwapTurn()
     {
@@ -46,18 +47,31 @@ public class Game : MonoBehaviour
     }
     public void OnCheckerPointerEnter(Checker checker)
     {
-        if (checker.player == active_player)
+        if (checker.GetPlayer() == active_player)
         {
-            checker.Glow();
+            checker.Glow(1);
         }
     }
     public void OnCheckerPointerExit(Checker checker)
     {
-        checker.Glow(false);
+        if (checker != selected_checker)
+        {
+            checker.Glow(0);
+        }
     }
     public void OnCheckerPointerClick(Checker checker)
     {
-
+        if (checker.GetPlayer() == active_player)
+        {
+            // Select checker
+            // Unselect previous checker
+            if (selected_checker)
+            {
+                selected_checker.Glow(0);
+            }
+            checker.Glow(2);
+            selected_checker = checker;
+        }
     }
     // Setup
     void Start()
@@ -67,8 +81,8 @@ public class Game : MonoBehaviour
     }
     void PlayerSetup()
     {
-        player_panel_1.checker.cosmetic = true;
-        player_panel_2.checker.cosmetic = true;
+        player_panel_1.checker.SetCosmetic();
+        player_panel_2.checker.SetCosmetic();
         player_panel_1.checker.SetAccentColor(accent_color);
         player_panel_2.checker.SetAccentColor(accent_color);
         player_panel_1.SetPlayer(player_1);
@@ -88,31 +102,31 @@ public class Game : MonoBehaviour
     }
     void GenerateBoard()
     {
-        cell_board.GetComponent<GridLayoutGroup>().cellSize = new Vector2(CELL_SIZE, CELL_SIZE);
-        cell_board.GetComponent<GridLayoutGroup>().constraintCount = SIZE;
+        cell_board.GetComponent<GridLayoutGroup>().cellSize = new Vector2(cell_size, cell_size);
+        cell_board.GetComponent<GridLayoutGroup>().constraintCount = size;
         bool lava = true;
-        float startingX = -(CELL_SIZE * SIZE / 2) + (CELL_SIZE / 2);
-        Vector2 position = new Vector2(startingX, (CELL_SIZE * SIZE / 2) - (CELL_SIZE / 2));
-        for (int row = 0; row < SIZE; row++)
+        float startingX = -(cell_size * size / 2) + (cell_size / 2), scale = cell_size / 100;
+        Vector2 position = new Vector2(startingX, (cell_size * size / 2) - (cell_size / 2));
+        for (int row = 0; row < size; row++)
         {
-            for (int column = 0; column < SIZE; column++)
+            for (int column = 0; column < size; column++)
             {
                 // spawn cell
                 Cell cell = Instantiate(cell_prefab, cell_board.transform);
-                cell.game = this;
-                cell.SetSize(CELL_SIZE);
+                cell.SetGame(this);
+                cell.SetScale(scale);
                 if (lava)
                     cell.SetFillColor(tile_1);
                 else
                     cell.SetFillColor(tile_2);
-                cell.coordinate = new Vector2Int(column, row);
-                cell.position = position;
+                cell.SetCoordinate(new Vector2Int(column, row));
+                cell.SetPosition(position);
                 cell.SetMove(null);
                 // spawn checker
-                if (!lava && row <= 2 || !lava && row >= 5)
+                if (!lava && row <= 2 || !lava && row >= size-3)
                 {
                     Checker checker = Instantiate(checker_prefab, checker_board.transform);
-                    checker.game = this;
+                    checker.SetGame(this);
                     if (row <= 2)
                     {
                         checker.SetPlayer(player_1);
@@ -121,17 +135,17 @@ public class Game : MonoBehaviour
                     {
                         checker.SetPlayer(player_2);
                     }
-                    checker.SetSize(CELL_SIZE);
+                    checker.SetScale(scale);
                     checker.SetKing(false);
                     checker.SetAccentColor(accent_color);
-                    checker.coordinate = new Vector2Int(column, row);
+                    checker.SetCoordinate(new Vector2Int(column, row));
                     checker.SetPosition(position);
                 }
-                position.x += CELL_SIZE;
+                position.x += cell_size;
                 lava = !lava;
             }
             position.x = startingX;
-            position.y -= CELL_SIZE;
+            position.y -= cell_size;
             lava = !lava;
         }
     }

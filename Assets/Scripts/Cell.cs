@@ -4,14 +4,33 @@ using UnityEngine.UI;
 
 public class Cell : MonoBehaviour
 {
-    public Game game;
-    public GameObject fill, move_indicator;
-    public Color fill_color, accent_color;
-    public Vector2Int coordinate;
-    public Vector2 position;
-    public Checker occupant;
-    public Move move;
+    [SerializeField] private GameObject fill, move_indicator;
 
+    private Game game;
+    private Color fill_color, accent_color;
+    private Vector2Int coordinate;
+    private Vector2 position;
+    private Checker occupant;
+    private Move move;
+
+    // Pointer
+    public void OnPointerEnter(BaseEventData data)
+    {
+        game.OnCellPointerEnter(this);
+    }
+    public void OnPointerExit(BaseEventData data)
+    {
+        game.OnCellPointerExit(this);
+    }
+    public void OnPointerClick(BaseEventData data)
+    {
+        game.OnCellPointerClick(this);
+    }
+
+    public void SetGame(Game game)
+    {
+        this.game = game;
+    }
     public void SetFillColor(Color fill_color)
     {
         this.fill_color = fill_color;
@@ -22,18 +41,18 @@ public class Cell : MonoBehaviour
         this.accent_color = accent_color;
         move_indicator.GetComponent<Image>().color = accent_color;
     }
+    public void SetCoordinate(Vector2Int coordinate)
+    {
+        this.coordinate = coordinate;
+    }
+    public void SetPosition(Vector2 position)
+    {
+        this.position = position;
+    }
+
     public void Occupy(Checker occupant)
     {
         this.occupant = occupant;
-    }
-    public void Unoccupy()
-    {
-        occupant = null;
-    }
-    public void SetSize(float size)
-    {
-        GetComponent<RectTransform>().sizeDelta = new Vector2(size, size);
-        fill.GetComponent<RectTransform>().sizeDelta = new Vector2(size, size);
     }
     public void SetMove(Move move)
     {
@@ -47,16 +66,8 @@ public class Cell : MonoBehaviour
             move_indicator.SetActive(true);
         }
     }
-    public void OnPointerEnter(BaseEventData data)
+    public void SetScale(float scale)
     {
-        game.OnCellPointerEnter(this);
-    }
-    public void OnPointerExit(BaseEventData data)
-    {
-        game.OnCellPointerExit(this);
-    }
-    public void OnPointerClick(BaseEventData data)
-    {
-        game.OnCellPointerClick(this);
+        GetComponent<RectTransform>().localScale = new Vector3(scale, scale, scale);
     }
 }
