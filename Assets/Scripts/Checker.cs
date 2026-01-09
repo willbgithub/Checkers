@@ -59,15 +59,27 @@ public class Checker : MonoBehaviour
     {
         this.coordinate = coordinate;
     }
+    public Vector2Int GetCoordinate()
+    {
+        return coordinate;
+    }
     public void SetPosition(Vector2 position)
     {
         this.position = position;
         GetComponent<RectTransform>().anchoredPosition = position;
     }
+    public Vector2 GetPosition()
+    {
+        return position;
+    }
     public void SetKing(bool king = true)
     {
         is_king = king;
         crown.SetActive(king);
+    }
+    public bool IsKing()
+    {
+        return is_king;
     }
     public void SetCosmetic(bool cosmetic = true)
     {

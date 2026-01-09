@@ -10,7 +10,7 @@ public class Cell : MonoBehaviour
     private Color fill_color, accent_color;
     private Vector2Int coordinate;
     private Vector2 position;
-    private Checker occupant;
+    [SerializeField] private Checker occupant;
     private Move move;
 
     // Pointer
@@ -26,7 +26,6 @@ public class Cell : MonoBehaviour
     {
         game.OnCellPointerClick(this);
     }
-
     public void SetGame(Game game)
     {
         this.game = game;
@@ -45,14 +44,26 @@ public class Cell : MonoBehaviour
     {
         this.coordinate = coordinate;
     }
+    public Vector2Int GetCoordinate()
+    {
+        return coordinate;
+    }
     public void SetPosition(Vector2 position)
     {
         this.position = position;
     }
-
+    public Vector2 GetPosition()
+    {
+        return position;
+    }
     public void Occupy(Checker occupant)
     {
+        Debug.Log(coordinate + ".Occupy(" + occupant + ")");
         this.occupant = occupant;
+    }
+    public Checker GetOccupant()
+    {
+        return occupant;
     }
     public void SetMove(Move move)
     {
@@ -65,6 +76,10 @@ public class Cell : MonoBehaviour
         {
             move_indicator.SetActive(true);
         }
+    }
+    public Move GetMove()
+    {
+        return move;
     }
     public void SetScale(float scale)
     {

@@ -1,7 +1,7 @@
 using UnityEngine;
 using UnityEngine.UI;
-using UnityEngine.UIElements;
-using static UnityEngine.Rendering.DebugUI.Table;
+using System.Collections.Generic;
+using System.Linq;
 
 public class Game : MonoBehaviour
 {
@@ -12,11 +12,13 @@ public class Game : MonoBehaviour
     [SerializeField] private Player player_1, player_2;
     [SerializeField] private PlayerPanel player_panel_1, player_panel_2;
     [SerializeField] private Color tile_1, tile_2, accent_color;
-    [SerializeField] private int size = 8;
-    [SerializeField] private float cell_size = 120f;
+    private const int SIZE = 8;
+    private const float CELL_SIZE = 120f;
 
     private Player active_player;
     private Checker selected_checker;
+    private Cell[,] cells = new Cell[SIZE, SIZE];
+    private List<Checker> checkers = new List<Checker>();
 
     public void SwapTurn()
     {
@@ -43,7 +45,10 @@ public class Game : MonoBehaviour
     }
     public void OnCellPointerClick(Cell cell)
     {
-
+        if (cell.GetMove() != null)
+        {
+            ExecuteMove(cell.GetMove());
+        }
     }
     public void OnCheckerPointerEnter(Checker checker)
     {
@@ -63,15 +68,104 @@ public class Game : MonoBehaviour
     {
         if (checker.GetPlayer() == active_player)
         {
-            // Select checker
+            
             // Unselect previous checker
             if (selected_checker)
             {
                 selected_checker.Glow(0);
+                ClearMoves();
             }
+            // Select checker
             checker.Glow(2);
             selected_checker = checker;
+            CalculateMoves(checker);
         }
+    }
+    public void CalculateMoves(Checker checker)
+    {
+        
+        List<Vector2Int> valid_directions = new List<Vector2Int>();
+        // South
+        if (checker.IsKing() || checker.GetPlayer() == player_1)
+        {
+            valid_directions.Add(new Vector2Int(-1, 1));
+            valid_directions.Add(new Vector2Int(1, 1));
+        }
+        // North
+        if (checker.IsKing() || checker.GetPlayer() == player_2)
+        {
+            valid_directions.Add(new Vector2Int(-1, -1));
+            valid_directions.Add(new Vector2Int(1, -1));
+        }
+        for (int i = 0; i < valid_directions.Count; i++)
+        {
+            Vector2Int direction = valid_directions[i], coordinate = checker.GetCoordinate() + direction;
+            if (!IsValidCoordinate(coordinate))
+            {
+                continue;
+            }
+            Move move = new();
+            move.SetChecker(checker);
+            move.SetStartCoordinate(checker.GetCoordinate());
+            move.SetStartPosition(checker.GetPosition());
+            // Cell is empty; valid spot
+            if (!cells[coordinate.x, coordinate.y].GetOccupant())
+            {
+                move.SetEndCoordinate(coordinate);
+                move.SetEndPosition(cells[coordinate.x, coordinate.y].GetPosition());
+                cells[coordinate.x, coordinate.y].SetMove(move);
+            }
+            // Cell has enemy checker; check for jump
+            else if (cells[coordinate.x, coordinate.y].GetOccupant().GetPlayer() != active_player)
+            {
+                move.SetTarget(cells[coordinate.x, coordinate.y].GetOccupant());
+                coordinate += direction;
+                if (!IsValidCoordinate(coordinate))
+                {
+                    continue;
+                }
+                if (!cells[coordinate.x, coordinate.y].GetOccupant())
+                {
+                    move.SetEndCoordinate(coordinate);
+                    move.SetEndPosition(cells[coordinate.x, coordinate.y].GetPosition());
+                    cells[coordinate.x, coordinate.y].SetMove(move);
+                }
+            }
+        }
+    }
+    public void ClearMoves()
+    {
+        for (int row = 0; row < SIZE; row++)
+        {
+            for (int column = 0; column < SIZE; column++)
+            {
+                cells[column, row].SetMove(null);
+            }
+        }
+    }
+    public void ExecuteMove(Move move)
+    {
+        ClearMoves();
+        move.GetChecker().SetCoordinate(move.GetEndCoordinate());
+        move.GetChecker().SetPosition(move.GetEndPosition());
+        move.GetChecker().Glow(0);
+        cells[move.GetStartCoordinate().x, move.GetStartCoordinate().y].Occupy(null);
+        cells[move.GetEndCoordinate().x, move.GetEndCoordinate().y].Occupy(move.GetChecker());
+        // Kill target
+        if (move.GetTarget())
+        {
+            Destroy(move.GetTarget().gameObject);
+        }
+        // King
+        if (!move.GetChecker().IsKing() && (move.GetEndCoordinate().y == 0) || (move.GetEndCoordinate().y == SIZE-1))
+        {
+            move.GetChecker().SetKing();
+        }
+        SwapTurn();
+    }
+    public bool IsValidCoordinate(Vector2Int coordinate)
+    {
+        return coordinate.x >= 0 && coordinate.x < SIZE && coordinate.y >= 0 && coordinate.y < SIZE;
     }
     // Setup
     void Start()
@@ -102,17 +196,18 @@ public class Game : MonoBehaviour
     }
     void GenerateBoard()
     {
-        cell_board.GetComponent<GridLayoutGroup>().cellSize = new Vector2(cell_size, cell_size);
-        cell_board.GetComponent<GridLayoutGroup>().constraintCount = size;
+        cell_board.GetComponent<GridLayoutGroup>().cellSize = new Vector2(CELL_SIZE, CELL_SIZE);
+        cell_board.GetComponent<GridLayoutGroup>().constraintCount = SIZE;
         bool lava = true;
-        float startingX = -(cell_size * size / 2) + (cell_size / 2), scale = cell_size / 100;
-        Vector2 position = new Vector2(startingX, (cell_size * size / 2) - (cell_size / 2));
-        for (int row = 0; row < size; row++)
+        float startingX = -(CELL_SIZE * SIZE / 2) + (CELL_SIZE / 2), scale = CELL_SIZE / 100;
+        Vector2 position = new Vector2(startingX, (CELL_SIZE * SIZE / 2) - (CELL_SIZE / 2));
+        for (int row = 0; row < SIZE; row++)
         {
-            for (int column = 0; column < size; column++)
+            for (int column = 0; column < SIZE; column++)
             {
                 // spawn cell
                 Cell cell = Instantiate(cell_prefab, cell_board.transform);
+                cells[column, row] = cell;
                 cell.SetGame(this);
                 cell.SetScale(scale);
                 if (lava)
@@ -123,9 +218,10 @@ public class Game : MonoBehaviour
                 cell.SetPosition(position);
                 cell.SetMove(null);
                 // spawn checker
-                if (!lava && row <= 2 || !lava && row >= size-3)
+                if (!lava && row <= 2 || !lava && row >= SIZE-3)
                 {
                     Checker checker = Instantiate(checker_prefab, checker_board.transform);
+                    checkers.Add(checker);
                     checker.SetGame(this);
                     if (row <= 2)
                     {
@@ -139,13 +235,14 @@ public class Game : MonoBehaviour
                     checker.SetKing(false);
                     checker.SetAccentColor(accent_color);
                     checker.SetCoordinate(new Vector2Int(column, row));
+                    cells[column, row].Occupy(checker);
                     checker.SetPosition(position);
                 }
-                position.x += cell_size;
+                position.x += CELL_SIZE;
                 lava = !lava;
             }
             position.x = startingX;
-            position.y -= cell_size;
+            position.y -= CELL_SIZE;
             lava = !lava;
         }
     }
