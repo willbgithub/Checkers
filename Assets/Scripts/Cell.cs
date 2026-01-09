@@ -58,7 +58,6 @@ public class Cell : MonoBehaviour
     }
     public void Occupy(Checker occupant)
     {
-        Debug.Log(coordinate + ".Occupy(" + occupant + ")");
         this.occupant = occupant;
     }
     public Checker GetOccupant()
